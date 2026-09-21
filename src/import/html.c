@@ -180,7 +180,7 @@ static html_element elements[] = {
 	{ "ins",		0,	"{++",		0,			"++}",		0,	NULL,		NULL,		NULL },
 	{ "del",		0,	"{--",		0,			"--}",		0,	NULL,		NULL,		NULL },
 	{ "mark",		0,	"{==",		0,			"==}",		0,	NULL,		NULL,		NULL },
-	{ "br",			0,	NULL,		0,			"\\",		0,	NULL,		NULL,		NULL },
+	{ "br",			0,	NULL,		0,			"\\",		1,	NULL,		NULL,		NULL },
 	{ "table",		2,	NULL,		OPT_IGNORE,	NULL,		0,	NULL,		NULL,		NULL },
 	{ "tbody",		2,	NULL,		OPT_IGNORE,	NULL,		0,	NULL,		NULL,		NULL },
 	{ "thead",		0,	NULL,		OPT_IGNORE | OPT_IGNORE_CHILDREN,	NULL,	0,	NULL,	NULL,	&custom_thead },
@@ -283,7 +283,12 @@ static void append_content(text_buffer * out, text_buffer * lead, yxml_t * x) {
 				break;
 
 			case '\n':
-				lead_pad(out, lead, 1);
+				if (lead) {
+					lead_pad(out, lead, 1);
+				} else {
+					text_buffer_append_c(out, '\n');
+				}
+
 				break;
 
 			default:
@@ -484,6 +489,11 @@ static void custom_span(text_buffer * out, text_buffer * lead, text_buffer * att
 			text_buffer_append_printf(out, "%.*s", content->len, content->text);
 			out->padding = 0;
 		}
+	} else {
+		// No class specified
+		// TODO: I might need to process this text further for special characters
+		text_buffer_append_printf(out, "%.*s", content->len, content->text);
+		out->padding = 0;
 	}
 }
 
@@ -1213,7 +1223,11 @@ static yxml_ret_t xml_parse_elem(text_buffer * out, text_buffer * lead, char ** 
 				} else {
 					if (i >= 0 && (elements[i].handle_content & OPT_IGNORE)) {
 						// Store for possible use
-						text_buffer_append_printf(content, "%s", x->data);
+						if (!strcmp("span", self) && (attr->text[0] == '\0')) {
+							append_content(content, NULL, x);
+						} else {
+							text_buffer_append_printf(content, "%s", x->data);
+						}
 					} else if (i >= 0 && (elements[i].handle_content & OPT_LEAD)) {
 						text_buffer_append_printf(out, "%s", x->data);
 
