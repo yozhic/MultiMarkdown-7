@@ -175,6 +175,10 @@ toc_node * mmd_toc_buffer(text_buffer * buffer, uint32_t options) {
 
 
 static int header_is_valid(header * h) {
+	if (h->in_nested_block) {
+		return 0;
+	}
+
 	char * peek = (char *) h->text;
 
 	F(i, 3) {
